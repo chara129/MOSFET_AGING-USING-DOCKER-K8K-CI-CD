@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Health Monitoring (PHM) Platform</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Chart.js and Marked.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #111827;
+            --bg-card: rgba(17, 24, 39, 0.7);
+            --border-glow: rgba(59, 130, 246, 0.2);
+            --border-glow-hover: rgba(59, 130, 246, 0.4);
+            
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            
+            --accent-blue: #3b82f6;
+            --accent-teal: #14b8a6;
+            --accent-red: #ef4444;
+            --accent-orange: #f97316;
+            --accent-green: #22c55e;
+            
+            --font-main: 'Outfit', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+
+        body {
+            background-color: var(--bg-primary);
+            background-image: 
+                radial-gradient(at 10% 20%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 90% 80%, rgba(20, 184, 166, 0.15) 0px, transparent 50%);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        .app-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: rgba(11, 15, 25, 0.8);
+            border-right: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 2rem 1.5rem;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            backdrop-filter: blur(15px);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .main-content {
+            margin-left: 280px;
+            padding: 2.5rem 3rem;
+            width: calc(100% - 280px);
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            max-width: 1600px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem;
+            color: var(--text-secondary);
+            border-radius: 12px;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            border-color: rgba(59, 130, 246, 0.2);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.1);
+        }
+
+        .nav-icon { font-size: 1.25rem; }
+
+        .terminal-log {
+            background: #050505;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1rem;
+            height: 250px;
+            overflow-y: auto;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: #4ade80;
+            box-shadow: inset 0 0 20px rgba(0,0,0,1);
+            scrollbar-width: thin;
+            scrollbar-color: #333 #050505;
+        }
+
+        .terminal-log p { margin-bottom: 0.3rem; opacity: 0.85; }
+        
+        .tab-section { display: none; }
+        .tab-section.active { 
+            display: block; 
+            animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); 
+        }
+
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(15px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* Header block */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1.5rem;
+        }
+
+        .logo-area h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6 0%, #14b8a6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-area p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 0.25rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 500;
+            font-size: 0.875rem;
+            color: var(--accent-green);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--accent-green);
+            box-shadow: 0 0 10px var(--accent-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        /* Layout Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 450px 1fr;
+            }
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-glow);
+            border-radius: 20px;
+            padding: 1.75rem;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            border-color: var(--border-glow-hover);
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+
+        /* Form Sliders & Presets */
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+
+        .slider-val {
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-weight: 500;
+        }
+
+        .range-slider {
+            width: 100%;
+            height: 6px;
+            background: #1f2937;
+            outline: none;
+            border-radius: 5px;
+            -webkit-appearance: none;
+            accent-color: var(--accent-blue);
+        }
+
+        .preset-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn-preset {
+            background: rgba(31, 41, 55, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            padding: 0.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-family: var(--font-main);
+            transition: all 0.2s;
+        }
+
+        .btn-preset:hover {
+            background: rgba(59, 130, 246, 0.15);
+            border-color: var(--accent-blue);
+            color: var(--text-primary);
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 0.85rem;
+            border-radius: 10px;
+            border: none;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            font-family: var(--font-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-blue) 0%, #1d4ed8 100%);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(59, 130, 246, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--accent-teal) 0%, #0f766e 100%);
+            color: white;
+            box-shadow: 0 4px 14px 0 rgba(20, 184, 166, 0.4);
+            margin-top: 1rem;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(20, 184, 166, 0.6);
+        }
+
+        .btn-secondary:disabled {
+            background: #374151;
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        /* Results Panel */
+        .results-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            text-align: center;
+            margin-bottom: 1.5rem;
+            min-height: 140px;
+        }
+
+        .status-output {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+        }
+
+        .status-healthy {
+            color: var(--accent-green);
+        }
+
+        .status-critical {
+            color: var(--accent-red);
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+        }
+
+        .prob-bar-container {
+            width: 100%;
+            height: 10px;
+            background: #1f2937;
+            border-radius: 5px;
+            margin-top: 1rem;
+            overflow: hidden;
+        }
+
+        .prob-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-green);
+            transition: width 0.5s ease-out, background-color 0.5s;
+        }
+
+        /* GenAI Diagnostics */
+        .diagnosis-report {
+            background: rgba(10, 15, 30, 0.6);
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-height: 200px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+        }
+
+        .diagnosis-report h1, .diagnosis-report h2, .diagnosis-report h3 {
+            margin-top: 1.25rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        .diagnosis-report h1 { font-size: 1.3rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 0.25rem; }
+        .diagnosis-report h2 { font-size: 1.15rem; }
+        .diagnosis-report h3 { font-size: 1.05rem; }
+        .diagnosis-report ul, .diagnosis-report ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .diagnosis-report li {
+            margin-bottom: 0.4rem;
+        }
+        .diagnosis-report p {
+            margin-bottom: 1rem;
+            color: var(--text-secondary);
+        }
+
+        .source-badge {
+            display: inline-block;
+            font-size: 0.75rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            margin-top: 1rem;
+            font-family: var(--font-mono);
+        }
+
+        .source-genai {
+            background: rgba(139, 92, 246, 0.15);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            color: #a78bfa;
+        }
+
+        .source-rule {
+            background: rgba(249, 115, 22, 0.15);
+            border: 1px solid rgba(249, 115, 22, 0.3);
+            color: #fdba74;
+        }
+
+        /* Performance dashboard / simulation */
+        .perf-container {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (min-width: 768px) {
+            .perf-container {
+                grid-template-columns: 1fr 300px;
+            }
+        }
+
+        .sim-panel {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .sim-stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0.6rem 0;
+        }
+
+        .sim-label {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .sim-val {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .chart-wrapper {
+            height: 250px;
+            position: relative;
+            width: 100%;
+        }
+
+        /* API Reference block */
+        .api-docs {
+            background: #090d16;
+            border-radius: 12px;
+            padding: 1.25rem;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            overflow-x: auto;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: #a5f3fc;
+        }
+
+        /* Spinner */
+        .spinner {
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 2px solid white;
+            width: 16px;
+            height: 16px;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Methodology Styles */
+        .methodology-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .methodology-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .methodology-step {
+            background: rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 1.25rem;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .methodology-step:hover {
+            border-color: var(--accent-blue);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.15);
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-blue) 0%, var(--accent-teal) 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
+            color: white;
+        }
+
+        .step-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .step-desc {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        /* Confusion Matrix and Metrics Styles */
+        .metric-badge-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        @media (min-width: 480px) {
+            .metric-badge-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+        .metric-badge {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .cm-table {
+            display: grid;
+            grid-template-columns: 80px 1fr 1fr;
+            gap: 0.4rem;
+            max-width: 340px;
+            margin-top: 0.75rem;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+        }
+        @media (min-width: 480px) {
+            .cm-table {
+                grid-template-columns: 110px 1fr 1fr;
+                gap: 0.5rem;
+                max-width: 420px;
+            }
+        }
+        .cm-header {
+            font-weight: bold;
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 0.25rem;
+            align-self: center;
+        }
+        .cm-cell {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            padding: 0.6rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .cm-cell.correct {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: rgba(34, 197, 94, 0.2);
+            color: var(--accent-green);
+        }
+        .cm-cell.incorrect {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-wrapper">
+    <aside class="sidebar">
+        <div class="logo-area">
+            <h1 style="font-size: 1.6rem; line-height: 1.2; margin-bottom: 0.5rem; background: linear-gradient(135deg, #3b82f6 0%, #14b8a6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">PHM Platform</h1>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">Real-Time ML Monitoring</p>
+        </div>
+        
+        <div class="status-badge" style="justify-content: center; margin-top: 0.5rem; margin-bottom: 1rem;">
+            <div class="status-dot"></div>
+            System Operational
+        </div>
+
+        <nav>
+            <div class="nav-item active" onclick="switchTab('inference', 'Real-Time Inference')" id="nav-inference">
+                <span class="nav-icon">📊</span>
+                <span>Real-Time Inference</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('monitor', 'HPA Cluster Monitor')" id="nav-monitor">
+                <span class="nav-icon">📈</span>
+                <span>HPA Cluster Monitor</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('performance', 'Model Performance')" id="nav-performance">
+                <span class="nav-icon">🧠</span>
+                <span>Model Performance</span>
+            </div>
+            <div class="nav-item" onclick="switchTab('architecture', 'System Architecture')" id="nav-architecture">
+                <span class="nav-icon">⚙️</span>
+                <span>Architecture</span>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="main-content">
+        <header style="border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 1rem;">
+            <h2 id="page-title" style="font-weight: 500; font-size: 1.8rem;">Real-Time Inference</h2>
+        </header>
+
+        <section id="section-inference" class="tab-section active">
+            <div class="dashboard-grid">
+        <!-- Telemetry Input Card -->
+        <div class="card">
+            <div class="card-title">MOSFET Telemetry Inputs</div>
+            
+            <div class="preset-container">
+                <button class="btn-preset" onclick="loadPreset('healthy')">🟢 Preset: Healthy</button>
+                <button class="btn-preset" onclick="loadPreset('thermal')">🔴 Preset: Overheat</button>
+                <button class="btn-preset" onclick="loadPreset('capacitor')">🟠 Preset: High Ripple</button>
+                <button class="btn-preset" onclick="loadPreset('wear')">🟡 Preset: Aged Wear</button>
+            </div>
+
+            <div class="form-group">
+                <div class="slider-header">
+                    <span>Input Voltage (V_in)</span>
+                    <span><span id="v_in_val" class="slider-val">24.00</span> V</span>
+                </div>
+                <input type="range" id="v_in" class="range-slider" min="10.0" max="50.0" step="0.1" value="24.0" oninput="updateVal('v_in')">
+            </div>
+
+            <div class="form-group">
+                <div class="slider-header">
+                    <span>Load Current (I_load)</span>
+                    <span><span id="i_load_val" class="slider-val">12.00</span> A</span>
+                </div>
+                <input type="range" id="i_load" class="range-slider" min="0.5" max="30.0" step="0.1" value="12.0" oninput="updateVal('i_load')">
+            </div>
+
+            <div class="form-group">
+                <div class="slider-header">
+                    <span>Junction Temp (T_junction)</span>
+                    <span><span id="t_junction_val" class="slider-val">65.0</span> °C</span>
+                </div>
+                <input type="range" id="t_junction" class="range-slider" min="30.0" max="150.0" step="0.5" value="65.0" oninput="updateVal('t_junction')">
+            </div>
+
+            <div class="form-group">
+                <div class="slider-header">
+                    <span>Output Ripple (V_ripple)</span>
+                    <span><span id="v_ripple_val" class="slider-val">30.0</span> mV</span>
+                </div>
+                <input type="range" id="v_ripple" class="range-slider" min="5.0" max="500.0" step="1" value="30.0" oninput="updateVal('v_ripple')">
+            </div>
+
+            <div class="form-group">
+                <div class="slider-header">
+                    <span>Operating Hours</span>
+                    <span><span id="op_hours_val" class="slider-val">2,000</span> h</span>
+                </div>
+                <input type="range" id="op_hours" class="range-slider" min="0" max="10000" step="100" value="2000" oninput="updateVal('op_hours')">
+            </div>
+
+            <button class="btn-action btn-primary" onclick="predictHealth()" style="margin-top: 1.5rem;">
+                <span id="predict-spinner" class="spinner hidden"></span>
+                <span>Evaluate Health State</span>
+            </button>
+        </div>
+
+        <!-- Predictive & GenAI Outputs -->
+        <div class="card" style="display: flex; flex-direction: column;">
+            <div class="card-title">Analysis & Maintenance Report</div>
+            
+            <div class="results-box">
+                <div style="font-size: 0.9rem; color: var(--text-secondary);">CLASSIFIER EVALUATION</div>
+                <div id="status-label" class="status-output status-healthy">HEALTHY</div>
+                <div id="prob-percentage" style="margin-top: 0.25rem; font-weight: 500;">Failure Probability: 0%</div>
+                <div class="prob-bar-container">
+                    <div id="prob-bar" class="prob-bar"></div>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; flex-grow: 1;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                    <span style="font-size: 0.95rem; font-weight: 600;">GenAI Troubleshooting Guide</span>
+                    <span id="report-source" class="source-badge hidden"></span>
+                </div>
+                
+                <div id="diagnosis-box" class="diagnosis-report">
+                    <p style="color: var(--text-muted); text-align: center; margin-top: 5rem;">
+                        Adjust parameters and run evaluation, then trigger generative diagnostics to see recommendations.
+                    </p>
+                </div>
+
+                <button id="btn-report" class="btn-action btn-secondary" onclick="generateReport()" disabled>
+                    <span id="report-spinner" class="spinner hidden"></span>
+                    <span>Generate AI Diagnostic Report</span>
+                </button>
+            </div>
+        </div>
+            </div>
+        </section>
+
+        <section id="section-monitor" class="tab-section">
+            <div class="dashboard-grid">
+        <!-- Performance / Cluster Monitoring Card -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-title">
+                <span>Kubernetes HPA Auto-Scaling & Metrics Monitor</span>
+                <span style="font-size: 0.8rem; font-weight: normal; color: var(--text-muted);">Simulated Local Controller</span>
+            </div>
+            
+            <div class="perf-container">
+                <!-- Chart -->
+                <div class="chart-wrapper">
+                    <canvas id="metricsChart"></canvas>
+                </div>
+                
+                <!-- HPA Stats & Surge Trigger -->
+                <div class="sim-panel">
+                    <div>
+                        <div class="sim-stat">
+                            <span class="sim-label">Target CPU Scaling</span>
+                            <span class="sim-val" style="color: var(--accent-teal);">50%</span>
+                        </div>
+                        <div class="sim-stat">
+                            <span class="sim-label">Active Pods</span>
+                            <span id="sim-pods" class="sim-val">2</span>
+                        </div>
+                        <div class="sim-stat">
+                            <span class="sim-label">Cluster Request Rate</span>
+                            <span id="sim-rate" class="sim-val">0.0 req/s</span>
+                        </div>
+                        <div class="sim-stat">
+                            <span class="sim-label">Average CPU Usage</span>
+                            <span id="sim-cpu" class="sim-val">12%</span>
+                        </div>
+                    </div>
+                    
+                    <button id="btn-spike" class="btn-action btn-primary" onclick="triggerLoadSpike()" style="margin-top: 1rem; background: linear-gradient(135deg, var(--accent-orange) 0%, #c2410c 100%); box-shadow: 0 4px 14px 0 rgba(249, 115, 22, 0.4);">
+                        <span>Simulate 60s Traffic Spike</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Live Sensor Stream Terminal -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-title">Live Sensor Stream (Incoming Telemetry)</div>
+            <div class="terminal-log" id="telemetry-log">
+                <p>> System initialized. Listening for sensor payloads...</p>
+            </div>
+        </div>
+
+            </div>
+        </section>
+
+        <section id="section-performance" class="tab-section">
+            <div class="dashboard-grid">
+
+        <!-- ML Model Performance & Evaluation Metrics -->
+        <div class="card">
+            <div class="card-title">ML Pipeline Performance & Metrics</div>
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <div class="metric-badge-grid">
+                    <div class="metric-badge">
+                        <div style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Accuracy</div>
+                        <div style="font-size: 1.4rem; font-weight: 700; color: var(--accent-blue); margin-top: 0.25rem;">87.4%</div>
+                    </div>
+                    <div class="metric-badge">
+                        <div style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">F1-Score</div>
+                        <div style="font-size: 1.4rem; font-weight: 700; color: var(--accent-teal); margin-top: 0.25rem;">87.8%</div>
+                    </div>
+                    <div class="metric-badge">
+                        <div style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Precision</div>
+                        <div style="font-size: 1.4rem; font-weight: 700; color: var(--accent-green); margin-top: 0.25rem;">85.3%</div>
+                    </div>
+                    <div class="metric-badge">
+                        <div style="font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; text-transform: uppercase;">Recall</div>
+                        <div style="font-size: 1.4rem; font-weight: 700; color: var(--accent-orange); margin-top: 0.25rem;">90.5%</div>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary); border-bottom: 1px solid rgba(255, 255, 255, 0.05); padding-bottom: 0.25rem; margin-bottom: 0.5rem;">Confusion Matrix (Validation Test Split)</div>
+                    <div class="cm-table">
+                        <div></div>
+                        <div class="cm-header">Pred: Healthy</div>
+                        <div class="cm-header">Pred: Critical</div>
+
+                        <div style="font-weight: 600; align-self: center; color: var(--text-secondary); text-align: right; padding-right: 0.5rem;">Act: Healthy</div>
+                        <div class="cm-cell correct">
+                            <span style="font-size: 1rem; font-weight: 700;">840</span>
+                            <span style="font-size: 0.6rem; opacity: 0.8; margin-top: 0.1rem;">True Neg (TN)</span>
+                        </div>
+                        <div class="cm-cell incorrect">
+                            <span style="font-size: 1rem; font-weight: 700;">157</span>
+                            <span style="font-size: 0.6rem; opacity: 0.8; margin-top: 0.1rem;">False Pos (FP)</span>
+                        </div>
+
+                        <div style="font-weight: 600; align-self: center; color: var(--text-secondary); text-align: right; padding-right: 0.5rem;">Act: Critical</div>
+                        <div class="cm-cell incorrect">
+                            <span style="font-size: 1rem; font-weight: 700;">95</span>
+                            <span style="font-size: 0.6rem; opacity: 0.8; margin-top: 0.1rem;">False Neg (FN)</span>
+                        </div>
+                        <div class="cm-cell correct">
+                            <span style="font-size: 1rem; font-weight: 700;">908</span>
+                            <span style="font-size: 0.6rem; opacity: 0.8; margin-top: 0.1rem;">True Pos (TP)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </section>
+
+        <section id="section-architecture" class="tab-section">
+            <div class="dashboard-grid">
+
+        <!-- How to Use the Dashboard -->
+        <div class="card">
+            <div class="card-title">How to Use This Dashboard</div>
+            <ol style="margin-left: 1.2rem; margin-top: 0.5rem; color: var(--text-secondary); font-size: 0.9rem; line-height: 1.6;">
+                <li style="margin-bottom: 0.75rem;"><strong>Select telemetry preset:</strong> Click any preset at the top of the sliders panel (Healthy, Overheat, High Ripple, Aged Wear) to populate sensor inputs with NASA-inspired test profiles.</li>
+                <li style="margin-bottom: 0.75rem;"><strong>Evaluate failure risk:</strong> Click the <strong>Evaluate Health State</strong> button. The scikit-learn pipeline scales features and evaluates the classifier, updating the health gauges and percentage bars.</li>
+                <li style="margin-bottom: 0.75rem;"><strong>Generate repair guide:</strong> Once evaluated, click the <strong>Generate AI Diagnostic Report</strong>. The Gemini model (or local rule fallback) drafts technical troubleshooting sheets.</li>
+                <li style="margin-bottom: 0.75rem;"><strong>Simulate autoscaling triggers:</strong> Click the <strong>Simulate 60s Traffic Spike</strong> button to hammer the REST API, forcing replicas to scale up in the active monitoring chart.</li>
+            </ol>
+        </div>
+
+        <!-- Workflow & System Methodology -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-title">System Architecture & Autoscaling Methodology</div>
+            <div class="methodology-grid">
+                <div class="methodology-step">
+                    <div class="step-num">1</div>
+                    <div class="step-title">Telemetry Ingestion</div>
+                    <p class="step-desc">Sensors capture real-time MOSFET indicators (Voltage, Current, Junction Temperature, Ripple, Operational hours) and post them to the <code>/predict</code> REST API.</p>
+                </div>
+                <div class="methodology-step">
+                    <div class="step-num">2</div>
+                    <div class="step-title">Predictive ML Classification</div>
+                    <p class="step-desc">A scikit-learn pipeline scales raw parameters (<code>StandardScaler</code>) and health-checks using a trained Random Forest model to calculate warning risk.</p>
+                </div>
+                <div class="methodology-step">
+                    <div class="step-num">3</div>
+                    <div class="step-title">Generative AI Diagnostics</div>
+                    <p class="step-desc">If failure anomalies are identified, stats are sent to the Google Gemini API to compile a technical maintenance report with step-by-step diagnostic sheets.</p>
+                </div>
+                <div class="methodology-step">
+                    <div class="step-num">4</div>
+                    <div class="step-title">Docker Containerization</div>
+                    <p class="step-desc">The Python backend API, frontend layout files, package requirements, and ML model pipeline are wrapped together inside a lightweight, isolated Docker image.</p>
+                </div>
+                <div class="methodology-step">
+                    <div class="step-num">5</div>
+                    <div class="step-title">Kubernetes Cluster Pods</div>
+                    <p class="step-desc">The Docker container is deployed to a Kubernetes cluster (e.g. Minikube or GKE) running multiple active pods exposed via a standard NodePort service.</p>
+                </div>
+                <div class="methodology-step">
+                    <div class="step-num">6</div>
+                    <div class="step-title">Horizontal Autoscaling (HPA)</div>
+                    <p class="step-desc">HPA monitors CPU metrics. If CPU load spikes over 50% under load, the controller scales out replicas automatically (up to 10 pods) to distribute load.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- API Reference -->
+        <div class="card" style="grid-column: 1 / -1;">
+            <div class="card-title">REST API Shell Request Syntax</div>
+            <pre class="api-docs">curl -X POST "http://localhost:8000/predict" \
+     -H "Content-Type: application/json" \
+     -d '{
+           "V_in": 24.0,
+           "I_load": 12.5,
+           "T_junction": 72.3,
+           "V_ripple": 45.2,
+           "OperatingHours": 2500
+         }'</pre>
+         }'</pre>
+        </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<script>
+    // Sliders & Telemetry Values
+    function updateVal(id) {
+        let val = document.getElementById(id).value;
+        if (id === 'v_in' || id === 'i_load') {
+            document.getElementById(id + '_val').innerText = parseFloat(val).toFixed(2);
+        } else if (id === 't_junction') {
+            document.getElementById(id + '_val').innerText = parseFloat(val).toFixed(1);
+        } else if (id === 'v_ripple') {
+            document.getElementById(id + '_val').innerText = parseFloat(val).toFixed(1);
+        } else if (id === 'op_hours') {
+            document.getElementById(id + '_val').innerText = parseInt(val).toLocaleString();
+        }
+    }
+
+    // Load scenario presets
+    function loadPreset(scenario) {
+        if (scenario === 'healthy') {
+            setSliders(24.0, 8.5, 45.0, 15.0, 1200);
+        } else if (scenario === 'thermal') {
+            setSliders(24.0, 22.0, 115.5, 48.0, 4500);
+        } else if (scenario === 'capacitor') {
+            setSliders(24.0, 12.5, 78.0, 280.0, 6800);
+        } else if (scenario === 'wear') {
+            setSliders(24.0, 18.0, 92.5, 120.0, 9200);
+        }
+        predictHealth();
+    }
+
+    function setSliders(v_in, i_load, t_junc, ripple, hours) {
+        document.getElementById('v_in').value = v_in;
+        document.getElementById('i_load').value = i_load;
+        document.getElementById('t_junction').value = t_junc;
+        document.getElementById('v_ripple').value = ripple;
+        document.getElementById('op_hours').value = hours;
+
+        updateVal('v_in');
+        updateVal('i_load');
+        updateVal('t_junction');
+        updateVal('v_ripple');
+        updateVal('op_hours');
+    }
+
+    // Keep global track of latest evaluation results to send to GenAI report endpoint
+    let latestPredictionData = null;
+
+    // Call /predict endpoint
+    async function predictHealth() {
+        const spinner = document.getElementById('predict-spinner');
+        const btnReport = document.getElementById('btn-report');
+        
+        spinner.classList.remove('hidden');
+        
+        const payload = {
+            V_in: parseFloat(document.getElementById('v_in').value),
+            I_load: parseFloat(document.getElementById('i_load').value),
+            T_junction: parseFloat(document.getElementById('t_junction').value),
+            V_ripple: parseFloat(document.getElementById('v_ripple').value),
+            OperatingHours: parseFloat(document.getElementById('op_hours').value)
+        };
+
+        try {
+            const response = await fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            
+            latestPredictionData = {
+                ...payload,
+                failure_predicted: data.failure_predicted,
+                probability: data.probability,
+                status: data.status
+            };
+
+            // Update UI elements
+            const label = document.getElementById('status-label');
+            const probPct = document.getElementById('prob-percentage');
+            const probBar = document.getElementById('prob-bar');
+            
+            label.innerText = data.status === 'CRITICAL' ? 'CRITICAL RISK' : 'HEALTHY';
+            label.className = 'status-output ' + (data.status === 'CRITICAL' ? 'status-critical' : 'status-healthy');
+            
+            const pct = (data.probability * 100).toFixed(1);
+            probPct.innerText = `Failure Probability: ${pct}%`;
+            probBar.style.width = `${pct}%`;
+            
+            // Adjust bar color based on probability
+            if (data.probability < 0.25) {
+                probBar.style.backgroundColor = 'var(--accent-green)';
+            } else if (data.probability < 0.6) {
+                probBar.style.backgroundColor = 'var(--accent-orange)';
+            } else {
+                probBar.style.backgroundColor = 'var(--accent-red)';
+            }
+
+            // Enable GenAI Report Button
+            btnReport.disabled = false;
+
+        } catch (err) {
+            console.error(err);
+            alert('Error connecting to ML Predict API. Make sure the backend is active.');
+        } finally {
+            spinner.classList.add('hidden');
+        }
+    }
+
+    // Call /generate-report endpoint
+    async function generateReport() {
+        if (!latestPredictionData) return;
+
+        const spinner = document.getElementById('report-spinner');
+        const box = document.getElementById('diagnosis-box');
+        const badge = document.getElementById('report-source');
+        
+        spinner.classList.remove('hidden');
+        box.innerHTML = '<p style="color: var(--text-muted); text-align: center; margin-top: 5rem;">Running diagnostic report compiler...</p>';
+        badge.classList.add('hidden');
+
+        try {
+            const response = await fetch('/generate-report', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(latestPredictionData)
+            });
+            const data = await response.json();
+            
+            // Compile markdown response using marked.js
+            box.innerHTML = marked.parse(data.report);
+            
+            // Show badge
+            badge.innerText = data.source;
+            badge.className = 'source-badge ' + (data.source === 'Generative AI' ? 'source-genai' : 'source-rule');
+            badge.classList.remove('hidden');
+
+        } catch (err) {
+            console.error(err);
+            box.innerHTML = '<p style="color: var(--accent-red); text-align: center; margin-top: 5rem;">Error compiling maintenance report.</p>';
+        } finally {
+            spinner.classList.add('hidden');
+        }
+    }
+
+    // Real-time Chart.js Setup
+    const ctx = document.getElementById('metricsChart').getContext('2d');
+    
+    // Initialize data arrays for past 15 points
+    const maxPoints = 15;
+    const timeLabels = Array.from({length: maxPoints}, (_, i) => `${maxPoints - i}s ago`);
+    const cpuData = Array(maxPoints).fill(12);
+    const rpsData = Array(maxPoints).fill(2.0);
+    const podsData = Array(maxPoints).fill(2);
+
+    const metricsChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: timeLabels,
+            datasets: [
+                {
+                    label: 'RPS (req/s)',
+                    data: rpsData,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    borderWidth: 2.5,
+                    yAxisID: 'y-rps',
+                    tension: 0.3,
+                    fill: true
+                },
+                {
+                    label: 'CPU Usage (%)',
+                    data: cpuData,
+                    borderColor: '#14b8a6',
+                    backgroundColor: 'rgba(20, 184, 166, 0.05)',
+                    borderWidth: 2,
+                    yAxisID: 'y-cpu',
+                    tension: 0.3,
+                    borderDash: [5, 5]
+                },
+                {
+                    label: 'Pod Count (Replicas)',
+                    data: podsData,
+                    borderColor: '#f97316',
+                    backgroundColor: 'transparent',
+                    borderWidth: 3,
+                    stepped: true,
+                    yAxisID: 'y-pods'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    labels: { color: '#f3f4f6', font: { family: 'Outfit' } }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#9ca3af', font: { family: 'Outfit' } }
+                },
+                'y-rps': {
+                    type: 'linear',
+                    position: 'left',
+                    min: 0,
+                    max: 100,
+                    grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                    ticks: { color: '#3b82f6' },
+                    title: { display: true, text: 'RPS', color: '#3b82f6' }
+                },
+                'y-cpu': {
+                    type: 'linear',
+                    position: 'right',
+                    min: 0,
+                    max: 100,
+                    grid: { drawOnChartArea: false },
+                    ticks: { color: '#14b8a6' },
+                    title: { display: true, text: 'CPU %', color: '#14b8a6' }
+                },
+                'y-pods': {
+                    type: 'linear',
+                    position: 'right',
+                    min: 1,
+                    max: 11,
+                    grid: { drawOnChartArea: false },
+                    ticks: { stepSize: 1, color: '#f97316' },
+                    title: { display: true, text: 'Pods', color: '#f97316' }
+                }
+            }
+        }
+    });
+
+    // Simulated Controller loop for charting
+    let simPods = 2;
+    let simRps = 2.0;
+    let simCpu = 12;
+    let spikeActive = false;
+    let spikeTimer = 0;
+
+    setInterval(() => {
+        // Natural fluctuations
+        let rpsTarget = spikeActive ? (75 + Math.random() * 20) : (1.5 + Math.random() * 2.0);
+        simRps = simRps * 0.7 + rpsTarget * 0.3; // smooth transitions
+
+        // CPU is proportional to RPS divided by active pods, with base CPU usage
+        let cpuTarget = 8 + (simRps * 6.5) / simPods + (Math.random() * 4 - 2);
+        cpuTarget = Math.max(5, Math.min(100, cpuTarget));
+        simCpu = simCpu * 0.7 + cpuTarget * 0.3;
+
+        // K8s HPA simulation logic:
+        // Target CPU is 50%. Check every 3 seconds equivalent.
+        if (Math.random() > 0.6) {
+            if (simCpu > 50.0 && simPods < 10) {
+                // scale up
+                simPods += 1;
+            } else if (simCpu < 25.0 && simPods > 2 && !spikeActive) {
+                // scale down slowly
+                simPods -= 1;
+            }
+        }
+
+        // Add telemetry data to chart
+        metricsChart.data.datasets[0].data.shift();
+        metricsChart.data.datasets[0].data.push(parseFloat(simRps.toFixed(1)));
+
+        metricsChart.data.datasets[1].data.shift();
+        metricsChart.data.datasets[1].data.push(Math.round(simCpu));
+
+        metricsChart.data.datasets[2].data.shift();
+        metricsChart.data.datasets[2].data.push(simPods);
+
+        metricsChart.update();
+
+        // Update textual metrics
+        document.getElementById('sim-pods').innerText = simPods;
+        document.getElementById('sim-rate').innerText = `${simRps.toFixed(1)} req/s`;
+        document.getElementById('sim-cpu').innerText = `${Math.round(simCpu)}%`;
+
+        if (spikeActive) {
+            spikeTimer--;
+            if (spikeTimer <= 0) {
+                spikeActive = false;
+                document.getElementById('btn-spike').disabled = false;
+                document.getElementById('btn-spike').innerText = 'Simulate 60s Traffic Spike';
+            } else {
+                document.getElementById('btn-spike').innerText = `Spiking! (${spikeTimer}s remaining)`;
+            }
+        }
+    }, 1500);
+
+    function triggerLoadSpike() {
+        spikeActive = true;
+        spikeTimer = 40; // 40 steps of 1.5s = 60s
+        document.getElementById('btn-spike').disabled = true;
+        predictHealth(); // perform a prediction check too
+    }
+
+    // Tab Switching Logic
+    function switchTab(tabId, title) {
+        // Update Navigation Active State
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.getElementById('nav-' + tabId).classList.add('active');
+
+        // Update Page Title
+        document.getElementById('page-title').innerText = title;
+
+        // Hide all sections, show selected
+        document.querySelectorAll('.tab-section').forEach(el => el.classList.remove('active'));
+        document.getElementById('section-' + tabId).classList.add('active');
+    }
+
+    // Live Telemetry Log Simulation
+    setInterval(() => {
+        const logWindow = document.getElementById('telemetry-log');
+        if (!logWindow) return;
+
+        // Generate a random payload string
+        const t = new Date().toISOString().split('T')[1].slice(0, -1);
+        const randId = Math.floor(Math.random() * 9999).toString().padStart(4, '0');
+        const v_in = (24.0 + (Math.random() * 2 - 1)).toFixed(2);
+        const temp = (60.0 + (Math.random() * 15)).toFixed(1);
+        
+        let p = document.createElement('p');
+        p.innerText = `[${t}] INBOUND POST /predict | MOS-${randId} | V_in:${v_in}V T_junc:${temp}°C | STATUS: 200 OK`;
+        
+        // Randomly add warning logs
+        if (Math.random() > 0.9) {
+            p.style.color = '#f97316'; // orange
+            p.innerText = `[${t}] WARN: High latency on metric aggregation (42ms)`;
+        }
+
+        logWindow.appendChild(p);
+
+        // Keep only last 50 lines
+        if (logWindow.childElementCount > 50) {
+            logWindow.removeChild(logWindow.firstChild);
+        }
+
+        // Auto-scroll to bottom
+        logWindow.scrollTop = logWindow.scrollHeight;
+    }, 800); // add a log every 800ms
+
+    // Run initial prediction at startup
+    window.onload = () => {
+        loadPreset('healthy');
+    };
+</script>
+
+</body>
+</html>

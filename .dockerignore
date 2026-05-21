@@ -1,0 +1,17 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.db
+.env
+.venv
+venv/
+training/
+kubernetes/
+load_test/
+*.pptx
+*.log
+.system_generated/
+.gemini/
