@@ -36,3 +36,6 @@ Thumbs.db
 
 # Notebook checkpoints
 .ipynb_checkpoints/
+
+# Local installers and large binaries
+git-installer.exe
